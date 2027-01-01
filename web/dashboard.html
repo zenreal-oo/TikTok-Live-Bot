@@ -1,0 +1,58 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Volt &amp; Fauchi Regie</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Segoe UI,sans-serif;background:#2a2150;color:#241d45}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;color:#fff}h1{margin:0;font-size:28px}h2{margin:0 0 8px;font-size:20px}
+#state{padding:6px 16px;border-radius:20px;background:#554a85}#state.on{background:#1f9d67}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;padding:0 24px 24px;align-items:start}
+section{background:#f6f4ff;border-radius:20px;padding:20px;margin-bottom:20px}
+label{display:block;margin:10px 0;font-weight:600}small{display:block;font-weight:400;color:#665f88}
+input,select,textarea{width:100%;padding:9px;border:2px solid #d8d2f5;border-radius:10px;font:inherit;background:#fff}input[type=checkbox]{width:auto}
+button,a.b{display:inline-block;padding:10px 16px;margin:4px 4px 4px 0;border:0;border-radius:12px;background:#6c55e0;color:#fff;font:600 15px Segoe UI,sans-serif;cursor:pointer;text-decoration:none}
+.go{background:#ffc94d;color:#241d45}.row{display:grid;grid-template-columns:110px 120px 1fr;gap:8px;align-items:center;margin:8px 0}
+#log{height:300px;overflow:auto;overflow-wrap:anywhere}#log div{background:#fff;border-radius:10px;padding:6px 10px;margin:6px 0}summary{cursor:pointer;font-weight:600}
+</style>
+<header><h1>Volt &amp; Fauchi Regie</h1><span id="state">Nicht verbunden</span></header>
+<main><div>
+<section><h2>1. Ausprobieren</h2>Öffne Blobby, klicke dort auf „Ton aktivieren“ und drücke dann einen Test-Knopf.<br>
+<a class="b go" href="/overlay" target="_blank">Bühne öffnen</a><br>
+<button onclick="test('comment',{text:'!volt Wie geht es dir?'})">Volt fragen</button><button onclick="test('comment',{text:'!fauchi Kannst du Feuer spucken?'})">Fauchi fragen</button><button onclick="test('follow')">Neuer Follower</button><button onclick="test('gift',{gift:'Rose',coins:5})">Rose</button><button onclick="test('comment',{text:'Was ist dein Lieblingsessen?'})">Frage nach der Rose</button><button onclick="test('gift',{gift:'Doughnut',coins:30})">Donut</button><button onclick="test('gift',{gift:'Galaxy',coins:1000})">Großes Geschenk</button><button onclick="test('likes',{count:100})">100 Likes</button></section>
+<section><h2>2. Mit deinem LIVE verbinden</h2>Starte zuerst dein LIVE in TikTok LIVE Studio.
+<label>Dein TikTok-Name <small>ohne @</small><input id="username"></label>
+<button class="go" onclick="connect()">Verbinden</button><button onclick="post('stop');status(false)">Trennen</button></section>
+<section><h2>Was passiert gerade?</h2><div id="log"></div></section>
+</div><div>
+<section><h2>Reaktionen</h2>Was die Figuren tun und sagt. Platzhalter: {user} = Name, {gift} = Geschenk, {count} = Anzahl.
+<div id="actions"></div><button onclick="addGift()">Geschenk hinzufügen</button></section>
+<section><h2>KI und Stimme</h2>
+<label><input type="checkbox" id="ai_enabled"> KI beantwortet Fragen</label>
+<p>Zuschauer schreiben „!volt Frage“ oder „!fauchi Frage“.</p>
+<label>So ist Volt drauf<textarea id="persona" rows="3"></textarea></label><label>Stimme von Volt<select id="voice"><option value="de-DE-KatjaNeural">Katja</option><option value="de-DE-AmalaNeural">Amala</option><option value="de-DE-ConradNeural">Conrad</option><option value="de-DE-KillianNeural">Killian</option></select></label>
+<label>So ist Fauchi drauf<textarea id="persona2" rows="3"></textarea></label><label>Stimme von Fauchi<select id="voice2"><option value="de-DE-KatjaNeural">Katja</option><option value="de-DE-AmalaNeural">Amala</option><option value="de-DE-ConradNeural">Conrad</option><option value="de-DE-KillianNeural">Killian</option></select></label>
+<label><input type="checkbox" id="only_priority"> Nur Fragen mit Vorrang-Geschenk beantworten</label><label>Vorrang-Geschenke<input id="priority_gifts"></label><label>Ausrasten ab wie vielen Coins?<input id="big_coins" type="number"></label>
+<label>Gesperrte Wörter <small>mit Komma trennen</small><input id="blocklist"></label>
+<details><summary>Für Fortgeschrittene (kannst du so lassen)</summary>
+<label>Pause zwischen KI-Antworten (Sekunden)<input id="cooldown" type="number"></label><label>Reaktion alle … Likes<input id="like_step" type="number"></label>
+<label>KI-Adresse<input id="ai_url"></label><label>KI-Modell<input id="ai_model"></label><label>KI-Schlüssel<input id="ai_key" type="password"></label><label>Signatur-Schlüssel<input id="sign_api_key" type="password"></label></details>
+<button class="go" onclick="save().then(()=>add('Gespeichert'))">Einstellungen speichern</button></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id),K=['username','ai_enabled','persona','persona2','voice','voice2','blocklist','cooldown','like_step','only_priority','priority_gifts','big_coins','ai_url','ai_model','ai_key','sign_api_key'];
+const NAMES={follow:'Follower',share:'Geteilt',likes:'Likes',gift:'Geschenk'};
+const post=(c,d={})=>fetch('/api/'+c,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>add('Programm läuft nicht. Starte start.bat.'));
+const test=async(kind,d={})=>{await save();post('test',{kind,...d})};
+function add(t){const p=document.createElement('div');p.textContent=t;$('log').prepend(p);while($('log').children.length>100)$('log').lastChild.remove()}
+function status(on){$('state').textContent=on?'Mit LIVE verbunden':'Nicht verbunden';$('state').className=on?'on':''}
+function row(key,a){const r=document.createElement('div');r.className='row';r.dataset.key=key;
+ const n=document.createElement(key.startsWith('gift:')?'input':'b');if(n.tagName=='INPUT'){n.value=key.slice(5);n.placeholder='Name'}else n.textContent=NAMES[key]||key;
+ const s=document.createElement('select');[['wave','Winken'],['jump','Springen'],['love','Herz'],['talk','Reden'],['dance','Tanzen'],['crazy','Ausrasten']].forEach(([v,t])=>s.add(new Option(t,v)));s.value=a.anim;
+ const i=document.createElement('input');i.value=a.say;r.append(n,s,i);$('actions').append(r)}
+const addGift=()=>row('gift:',{anim:'jump',say:'Danke, {user}!'});
+async function save(){const d={actions:{}};K.forEach(k=>d[k]=$(k).type=='checkbox'?$(k).checked:$(k).value);
+ for(const r of $('actions').children){const[n,s,i]=r.children;let key=r.dataset.key;if(key.startsWith('gift:')){if(!n.value.trim())continue;key='gift:'+n.value.trim()}d.actions[key]={anim:s.value,say:i.value}}
+ await post('config',d)}
+async function connect(){if(!$('username').value.trim())return add('Bitte zuerst deinen TikTok-Namen eintragen.');await save();add('Verbinde …');post('connect')}
+fetch('/api/config').then(r=>r.json()).then(c=>{K.forEach(k=>$(k).type=='checkbox'?$(k).checked=c[k]:$(k).value=c[k]);Object.entries(c.actions).forEach(([k,a])=>row(k,a))});
+(function ws(){const s=new WebSocket(`ws://${location.host}/ws`);
+ s.onmessage=m=>{const d=JSON.parse(m.data);if(d.type!='log')return;add(d.text);if(d.text.startsWith('Verbunden'))status(true);if(/^(Verbindung getrennt|Keine Verbindung)/.test(d.text))status(false)};
+ s.onclose=()=>setTimeout(ws,2000)})();
+</script></html>

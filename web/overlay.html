@@ -1,0 +1,87 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Volt und Fauchi</title>
+<style>
+body{margin:0;overflow:hidden;height:100vh;background:radial-gradient(circle at 50% 60%,#5b1a8f,#14063a 55%,#05021a);font:800 24px Segoe UI,sans-serif;color:#fff}
+canvas{display:block}div{position:fixed;left:5%;right:5%;text-align:center}
+#bubble{top:9%;background:#fff;color:#1a0f40;padding:14px;border-radius:28px;border:6px solid;visibility:hidden}
+#banner{top:30%;font-size:9vw;color:#ffe45c;text-shadow:0 0 20px #ff2d95,0 4px 0 #7a0d55;visibility:hidden;animation:pulse .3s infinite alternate}
+#help{bottom:2%;font-size:18px;background:#0008;padding:8px;border-radius:16px}@keyframes pulse{to{transform:scale(1.15) rotate(3deg)}}
+button{position:fixed;top:8px;left:8px}
+</style>
+<button id="sound">Ton aktivieren (einmal klicken)</button><div id="bubble"></div><div id="banner">MEGA GESCHENK!</div>
+<div id="help">Frag uns: !volt oder !fauchi + Frage<br>🌹 Rose = deine Frage zuerst　🍩 Donut = Tanz</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,R=new T.WebGLRenderer({antialias:true,alpha:true});document.body.prepend(R.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,200);let far=12,focus=0;
+function size(){R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;far=Math.max(12,10/cam.aspect);cam.updateProjectionMatrix()}
+onresize=size;size();
+scene.add(new T.HemisphereLight(0xbfd0ff,0x501a60,.75));const sun=new T.DirectionalLight(0xffffff,.7);sun.position.set(3,7,8);scene.add(sun);
+const lamps=[0xff2d95,0x22e0ff].map(c=>{const l=new T.PointLight(c,1.2,22);scene.add(l);return l});
+const ball=new T.SphereGeometry(1,40,28),box=new T.BoxGeometry(1,1,1),cone=new T.ConeGeometry(1,1,24),cyl=new T.CylinderGeometry(1,1,1,32);
+function M(geo,color,parent,pos,scale,glow){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.3,metalness:.25,emissive:glow?color:0}));m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
+const all=(r)=>[r,r,r],group=(parent,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
+const tiles=[];for(let x=-7;x<=7;x++)for(let z=-4;z<=3;z++)tiles.push(M(box,0x222266,scene,[x*1.05,-.15,z*1.05],[1,.2,1]));
+const rings=[3,4.3,5.6].map((r,i)=>M(new T.TorusGeometry(r,.08,8,90),[0xff2d95,0x22e0ff,0xffe45c][i],scene,[0,2.5,-5-i],[1,1,1],true));
+const beams=[-6,-3,3,6].map((x,i)=>{const g=group(scene,x,9,-3),m=new T.Mesh(new T.ConeGeometry(1.3,10,32,1,true),new T.MeshBasicMaterial({color:i%2?0x22e0ff:0xff2d95,transparent:true,opacity:.13,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));m.position.y=-5;g.add(m);return g});
+function robot(){const g=group(scene,0,0,0),white=0xe8ecff,dark=0x141432,neon=0x22e0ff;
+ M(cyl,white,g,[0,1.35,0],[.75,1.1,.6]);const core=M(ball,neon,g,[0,1.45,.6],all(.22),true);
+ M(ball,white,g,[0,2.85,0],[1.15,.95,.95]);M(ball,dark,g,[0,2.9,.45],[.95,.65,.6]);
+ const eyes=[-.35,.35].map(x=>M(ball,neon,g,[x,3.05,1.04],[.2,.2,.06],true));
+ const bars=[-.3,-.15,0,.15,.3].map(x=>M(box,neon,g,[x,2.62,1.02],[.09,.06,.06],true));
+ M(new T.TorusGeometry(1.2,.1,10,50,Math.PI),0xff2d95,g,[0,2.9,0],[1,1,1]);[-1.2,1.2].forEach(x=>M(ball,0xff2d95,g,[x,2.9,0],[.25,.42,.42]));
+ M(cyl,dark,g,[0,4,0],[.05,.4,.05]);M(ball,0xffe45c,g,[0,4.25,0],all(.15),true);
+ const arms=[-1,1].map(d=>{const a=group(g,d*.85,1.8,0);M(ball,dark,a,[d*.3,-.3,0],[.16,.5,.16]).rotation.z=d*.7;M(ball,white,a,[d*.65,-.7,0],all(.28));return a});
+ [-.4,.4].forEach(x=>{M(cyl,dark,g,[x,.55,0],[.18,.6,.18]);M(ball,neon,g,[x,.18,.2],[.35,.2,.5])});
+ return{g,arms,eyes,talk:o=>bars.forEach((b,i)=>b.scale.y=.06+o*Math.abs(Math.sin(i*2+o*9))*.3),extra:t=>core.scale.setScalar(.2+Math.sin(t*5)*.04)}}
+function dragon(){const g=group(scene,0,0,0),skin=0x2fd47a,belly=0xfff0a8,horn=0xff8a2a;
+ M(ball,skin,g,[0,1.25,0],[.9,1.05,.8]);M(ball,belly,g,[0,1.15,.45],[.62,.8,.45]);
+ M(ball,skin,g,[0,2.8,0],[1.05,.95,.9]);M(ball,skin,g,[0,2.5,.75],[.7,.45,.55]);
+ [-.2,.2].forEach(x=>M(ball,0x0d5c35,g,[x,2.7,1.27],all(.06)));
+ const mouth=M(ball,0x8a1438,g,[0,2.35,1.22],[.35,.08,.1]);
+ const eyes=[-.45,.45].map(x=>{const e=group(g,x,3.15,.72);M(ball,0xffffff,e,[0,0,0],[.33,.38,.22]);M(ball,0x10102a,e,[0,0,.19],[.18,.23,.09]);M(ball,0xffffff,e,[.07,.1,.28],all(.06),true);return e});
+ [-1,1].forEach(d=>{M(cone,horn,g,[d*.55,3.8,0],[.2,.65,.2]).rotation.z=-d*.35;M(ball,0xff6f9f,g,[d*.82,2.6,.68],[.16,.11,.08])});
+ [0,1,2].forEach(i=>M(cone,horn,g,[0,3.8-i*.12,-.35-i*.3],[.14,.4,.14]));
+ const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(1.5,1);sh.lineTo(1.35,.1);sh.lineTo(1,.3);sh.lineTo(.8,-.3);sh.lineTo(.45,0);
+ const wings=[-1,1].map(d=>{const w=M(new T.ShapeGeometry(sh),horn,g,[d*.6,1.7,-.5],[d,1,1]);w.material.side=T.DoubleSide;return w});
+ for(let i=0;i<6;i++)M(ball,skin,g,[.6+i*.22,.55-Math.sin(i*.5)*.2,-.3],all(.38-i*.05));M(cone,horn,g,[1.95,.8,-.3],[.2,.45,.2]).rotation.z=-.8;
+ const arms=[-1,1].map(d=>{const a=group(g,d*.75,1.6,.25);M(ball,skin,a,[d*.25,-.2,.15],[.22,.45,.22]).rotation.z=d*.9;return a});
+ [-.55,.55].forEach(x=>M(ball,skin,g,[x,.25,.35],[.4,.28,.6]));
+ return{g,arms,eyes,talk:o=>mouth.scale.y=.08+o*.28,extra:(t,fast)=>wings.forEach((w,i)=>w.rotation.y=(i?-1:1)*(.3+Math.sin(t*(fast?18:4))*.5))}}
+const chars=[robot(),dragon()];
+const bits=[],bit=new T.PlaneGeometry(.2,.3),colors=[0xff2d95,0xffe45c,0x22e0ff,0x6dff8a];
+function burst(n,x=0){for(let i=0;i<n&&bits.length<500;i++){const m=M(bit,colors[i%4],scene,[x,3,0],[1,1,1],true);m.material.side=T.DoubleSide;m.v=[Math.random()*.24-.12,Math.random()*.28,Math.random()*.2-.1];bits.push(m)}}
+let mode='idle',who=0,t0=0;
+function frame(ms){requestAnimationFrame(frame);const t=ms/1000,s=t-t0,party=mode=='crazy'||mode=='dance';
+ chars.forEach((c,i)=>{const g=c.g,mine=party||i==who&&mode!='idle',side=i?1:-1,[l,r]=c.arms;
+  g.position.set(side*1.9,Math.sin(t*2+i*2)*.06,0);g.rotation.set(0,-side*.25+Math.sin(t*.8+i)*.12,0);g.scale.setScalar(mine&&!party?1.12:mode=='idle'||party?1:.88);l.rotation.z=r.rotation.z=0;
+  c.eyes.forEach(e=>e.visible=(t+i*1.7)%4<3.85);c.talk(mine&&s<20?Math.abs(Math.sin(t*13)):0);c.extra(t,mine);
+  if(!mine)return;
+  if(mode=='wave')r.rotation.z=1.6+Math.sin(t*12)*.5;
+  if(mode=='jump')g.position.y=Math.abs(Math.sin(s*6))*1.3;
+  if(mode=='love'){g.rotation.y=Math.sin(t*5)*.5;if(Math.random()<.1)burst(2,side*1.9)}
+  if(party){const wild=mode=='crazy';g.position.x=side*1.9+Math.sin(t*(wild?5:4))*side*(wild?.9:.6);g.position.y=Math.abs(Math.sin(t*(wild?9:8)+i))*(wild?1.8:.6);g.rotation.z=Math.sin(t*8+i*3)*.3;g.rotation.y=wild?s*10*side:Math.sin(t*3)*1.1;l.rotation.z=-1.4-Math.sin(t*16);r.rotation.z=1.4-Math.sin(t*16)}});
+ const beat=Math.floor(t*(party?8:1.5));
+ tiles.forEach((m,i)=>{m.material.color.setHSL(((i*7+beat*3)%20)/20,.8,(i+beat)%3?.16:.5);m.material.emissive.copy(m.material.color).multiplyScalar(.4)});
+ rings.forEach((r,i)=>{r.rotation.z=t*(i%2?-.3:.3);r.scale.setScalar(1+Math.sin(t*(party?12:2)+i)*.05)});
+ beams.forEach((b,i)=>b.rotation.z=Math.sin(t*(party?3:.6)+i*1.5)*.6);
+ lamps.forEach((l,i)=>{const a=t*(party?5:.6)+i*3.14;l.position.set(Math.cos(a)*6,4,4+Math.sin(a)*2)});
+ for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.v[1]-=.006;b.position.x+=b.v[0];b.position.y+=b.v[1];b.position.z+=b.v[2];b.rotation.x+=.2;b.rotation.y+=.15;if(b.position.y<-2){scene.remove(b);b.material.dispose();bits.splice(i,1)}}
+ focus+=((mode=='talk'?(who?1:-1):0)-focus)*.05;const shake=mode=='crazy'?.15:0;
+ cam.position.set(focus*.8+Math.sin(t*.3)*.5+(Math.random()-.5)*shake,3.2+(Math.random()-.5)*shake,far-Math.abs(focus));cam.lookAt(focus*.6,2.3,0);R.render(scene,cam)}
+requestAnimationFrame(frame);
+let ac;sound.onclick=()=>{ac=new AudioContext();sound.remove()};
+function tone(f,at,len,type,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(f<100)o.frequency.exponentialRampToValueAtTime(40,at+len);g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+len)}
+function music(sec){if(!ac)return;const n=[523,659,784,1047,880,784,659,587];for(let i=0;i*.23<sec;i++){const at=ac.currentTime+i*.23;tone(n[(i+(i>>4))%8],at,.2,'square',.05);if(i%2==0)tone(90,at,.2,'sine',.5);else tone(6000,at,.04,'square',.03);tone([131,131,175,196][(i>>3)%4],at,.2,'sawtooth',.06)}}
+const queue=[];let busy=false;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function next(){if(busy||!queue.length)return;busy=true;const d=queue.shift(),start=performance.now();
+ mode=d.anim;who=d.who;t0=start/1000;const name=['Volt','Fauchi'][who],color=['#22e0ff','#2fd47a'][who];
+ bubble.textContent=d.text?name+': '+d.text:'';bubble.style.borderColor=color;bubble.style.visibility=d.text?'visible':'hidden';banner.style.visibility=mode=='crazy'?'visible':'hidden';
+ const length={dance:10,crazy:12}[mode]||3;
+ if(length>3){music(length);burst(250)}else if(mode!='talk')burst(40,who?1.9:-1.9);
+ if(d.audio){const a=new Audio(d.audio);await new Promise(r=>{a.onended=a.onerror=r;a.play().catch(()=>setTimeout(r,4000));setTimeout(r,30000)});t0-=20}
+ await wait(Math.max(700,length*1000-(performance.now()-start)));
+ mode='idle';bubble.style.visibility=banner.style.visibility='hidden';busy=false;next()}
+(function ws(){const s=new WebSocket(`ws://${location.host}/ws`);
+ s.onmessage=m=>{const d=JSON.parse(m.data);if(d.type!='react')return;queue.push(d);queue.sort((a,b)=>a.prio-b.prio);if(queue.length>8)queue.pop();next()};
+ s.onclose=()=>setTimeout(ws,2000)})();
+</script></html>
